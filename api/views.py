@@ -1023,7 +1023,8 @@ def moyasar_checkout_view(request, token):
         'supported_networks': ['mada', 'visa', 'mastercard'],
         'methods': [method.strip() for method in settings.MOYASAR_ENABLED_METHODS
                     if method.strip() in ['creditcard', 'applepay', 'stcpay']
-                    or (method.strip() == 'samsungpay' and settings.MOYASAR_SAMSUNG_SERVICE_ID)],
+                    or (method.strip() == 'samsungpay' and settings.MOYASAR_SAMSUNG_SERVICE_ID)
+                    or (method.strip() == 'googlepay' and settings.MOYASAR_GOOGLE_MERCHANT_ID)],
         'apple_pay': {
             'country': 'SA', 'label': 'Code Care',
             'validate_merchant_url': 'https://api.moyasar.com/v1/applepay/initiate',
@@ -1046,7 +1047,7 @@ def moyasar_checkout_view(request, token):
         payment_config['google_pay'] = {
             'merchant_id': settings.MOYASAR_GOOGLE_MERCHANT_ID, 'country': 'SA',
             'label': 'Code Care', 'environment': 'PRODUCTION',
-            'auth_methods': ['PAN_ONLY', 'CRYPTOGRAM_3DS'],
+            'auth_methods': ['CRYPTOGRAM_3DS'],
         }
     return render(request, 'api/moyasar_checkout.html', {
         'payment': payment,

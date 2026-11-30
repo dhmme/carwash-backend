@@ -39,9 +39,12 @@ from .views import (
     moyasar_checkout_view, moyasar_reference_view, moyasar_callback_view, moyasar_webhook_view,
 )
 
+from .google_pay_test import google_pay_test
+
 from .worker_bonuses import worker_bonus, manager_worker_bonuses, manager_worker_bonus
 
 urlpatterns = [
+    path('payments/google-pay-test/', google_pay_test, name='google-pay-test'),
     path('worker/bonus/', worker_bonus),
     path('manager/worker-bonuses/', manager_worker_bonuses),
     path('manager/workers/<int:item_id>/bonus/', manager_worker_bonus),

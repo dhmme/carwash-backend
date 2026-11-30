@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>اختبار Google Pay | Code Care</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.0/dist/moyasar.css">
+<style>body{background:#071d27;color:#eefaff;font-family:Tahoma,Arial;margin:0}main{max-width:520px;margin:40px auto;padding:24px;background:#0d2d3a;border:1px solid #1a5266;border-radius:20px}h1{color:#39bce8;text-align:center}p{line-height:1.8}.notice{background:#133d4b;padding:14px;border-radius:12px}.mysr-form{direction:ltr;margin-top:24px}a{color:#74d4f4}button{padding:12px;font:inherit} @media(max-width:580px){main{margin:20px 14px}}</style></head><body><main><h1>Code Care</h1><h2>اختبار Google Pay</h2><p class="notice">بيئة اختبار فقط — لن يُخصم مبلغ حقيقي، ولن يتم إنشاء حجز أو تفعيل باقة.</p><p>قيمة تجربة الدفع: <strong>1.00 ر.س</strong></p><div class="mysr-form"></div><p id="result" role="status"></p><p>إذا لم يظهر الزر، جرّب جهاز أندرويد يدعم Google Pay وبطاقة محفوظة في المحفظة.</p><a href="https://www.codecare.sa">العودة إلى Code Care</a>
+{{ config|json_script:"google-test-config" }}
+<script src="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.0/dist/moyasar.umd.min.js"></script><script>
+const config=JSON.parse(document.getElementById('google-test-config').textContent);
+const result=document.getElementById('result');
+const returnedId=new URLSearchParams(location.search).get('id');
+if(returnedId){
+ const stored=JSON.parse(sessionStorage.getItem('cc-google-test')||'null');
+ result.textContent=stored&&stored.id===returnedId ? 'نتيجة محاولة الاختبار من ميسر: '+stored.status+' — المرجع: '+stored.id : 'تم الرجوع من محاولة الاختبار. لا توجد نتيجة مؤكدة محفوظة في هذا المتصفح.';
+}
+config.element='.mysr-form';
+config.on_completed=async function(payment){
+ sessionStorage.setItem('cc-google-test',JSON.stringify({id:payment.id,status:payment.status}));
+ result.textContent='نتيجة محاولة الاختبار من ميسر: '+payment.status+' — المرجع: '+payment.id;
+};
+try{Moyasar.init(config)}catch(error){result.textContent='تعذر تشغيل اختبار Google Pay: '+error.message}
+</script></main></body></html>
