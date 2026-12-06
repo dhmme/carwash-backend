@@ -1193,7 +1193,7 @@ def manager_ledger(request):
 
     income = Booking.objects.filter(
         date__range=(date_from, date_to), status='completed'
-    ).select_related('service', 'customer')
+    ).select_related('service', 'service_group', 'customer')
     expenses = Expense.objects.filter(date__range=(date_from, date_to)).select_related('created_by')
 
     def total(queryset, method=None):
@@ -1214,8 +1214,18 @@ def manager_ledger(request):
 
     movements = []
     for booking in income:
+        if booking.service_items:
+            service_name = '، '.join(
+                str(item.get('name', '')) for item in booking.service_items
+                if isinstance(item, dict) and item.get('name')
+            )
+        else:
+            service_name = ''
+        if not service_name:
+            service_name = (booking.service.name if booking.service else
+                            booking.service_group.name if booking.service_group else 'خدمة')
         movements.append({
-            'type': 'income', 'date': booking.date, 'description': f'طلب #{booking.id} - {booking.service.name}',
+            'type': 'income', 'date': booking.date, 'description': f'طلب #{booking.id} - {service_name}',
             'amount': booking.total_price, 'payment_method': booking.payment_method,
         })
     for expense in expenses:
