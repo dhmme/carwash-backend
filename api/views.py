@@ -505,6 +505,10 @@ def manager_dashboard(request):
         'today_total': today_qs.count(),
         'today_active': today_qs.exclude(status__in=['completed', 'canceled']).count(),
         'today_completed': today_qs.filter(status='completed').count(),
+        'month_completed_car_washes': month_qs.filter(status='completed').filter(
+            Q(service_group__key='car_wash') |
+            Q(service_group__isnull=True, service__group__key='car_wash')
+        ).count(),
         'today_revenue': today_qs.filter(status='completed').aggregate(v=Sum('total_price'))['v'] or 0,
         'month_revenue': month_qs.filter(status='completed').aggregate(v=Sum('total_price'))['v'] or 0,
         'customers': User.objects.filter(is_staff=False).exclude(username__startswith='deleted-').count(),
