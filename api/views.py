@@ -446,6 +446,7 @@ def booked_slots(request):
         'booked': shared_booked_labels(booking_date, group),
         'unavailable': past_booking_slots(booking_date, group),
         'availability_scope': 'shared_team',
+        'evening_slot_windows': {'hours': [16, 18, 20, 22], 'minutes': [0, 10, 20], 'capacity': 1},
     })
 
 

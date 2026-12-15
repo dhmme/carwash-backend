@@ -16,7 +16,12 @@ def lock_shared_team():
 
 
 def _moment(day, slot):
-    return datetime.combine(day + timedelta(days=slot.day_offset), slot.start_time)
+    moment = datetime.combine(day + timedelta(days=slot.day_offset), slot.start_time)
+    # The first twenty minutes of these evening windows share ONE team slot.
+    # Use actual clock times, not display labels, across both service groups.
+    if moment.hour in (16, 18, 20, 22) and moment.minute <= 20:
+        moment = moment.replace(minute=0, second=0, microsecond=0)
+    return moment
 
 
 def shared_booked_labels(day, group, *, exclude_booking_id=None):
@@ -24,6 +29,9 @@ def shared_booked_labels(day, group, *, exclude_booking_id=None):
     # Include disabled slots: disabling sales must not hide an existing booking.
     slots = list(BookingTimeSlot.objects.all())
     by_key = {(slot.group_id, slot.label): slot for slot in slots}
+    by_label = {}
+    for slot in slots:
+        by_label.setdefault(slot.label, []).append(slot)
     reservations = Booking.objects.filter(
         date__range=(day - timedelta(days=1), day + timedelta(days=1)),
     ).exclude(status='canceled')
@@ -40,6 +48,11 @@ def shared_booked_labels(day, group, *, exclude_booking_id=None):
         elif booking_day == day:
             # Preserve protection for older labels without a schedule definition.
             legacy_labels.add(label)
+            # If an old source slot was deleted, a matching label in another
+            # service still tells us which group of alternatives must be held.
+            candidates = {_moment(booking_day, item) for item in by_label.get(label, [])}
+            if len(candidates) == 1:
+                occupied.update(candidates)
     result = set(legacy_labels)
     for slot in slots:
         if slot.group_id == group_id and (
