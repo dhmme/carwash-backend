@@ -169,6 +169,7 @@ class GiftOrder(models.Model):
     message = models.CharField(max_length=300, blank=True)
     claimed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name='received_gifts')
     claimed_at = models.DateTimeField(null=True, blank=True)
+    recipient_notified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

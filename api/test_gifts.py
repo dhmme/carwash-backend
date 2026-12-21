@@ -239,3 +239,58 @@ class GiftTests(APITestCase):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get('/api/gifts/catalog/').data['version'], 2)
         self.assertEqual(self.client.post('/api/gifts/', {}, format='json').status_code, 401)
+
+    def test_gift_notification_names_sender_and_is_acknowledged_once(self):
+        gift, _ = self.create_gift(sender_name='Mohammed')
+        self.pay(gift)
+        balance = gift.purchase.remaining_washes
+        expiry = gift.purchase.expires_at
+        self.client.force_authenticate(self.recipient)
+        rows = self.client.get('/api/gifts/received/').data
+        self.assertEqual(rows[0]['sender_name'], 'Mohammed')
+        self.assertTrue(rows[0]['is_new'])
+        owned = self.client.get('/api/customer-packages/').data[0]
+        self.assertEqual(owned['gift_sender_name'], 'Mohammed')
+        self.assertEqual(owned['status'], 'active')
+        self.assertEqual(owned['remaining_washes'], 4)
+        response = self.client.post('/api/gifts/seen/', {'gift_ids': [gift.pk]}, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        gift.refresh_from_db()
+        first_seen = gift.recipient_notified_at
+        self.assertIsNotNone(first_seen)
+        self.client.post('/api/gifts/seen/', {'gift_ids': [gift.pk]}, format='json')
+        gift.refresh_from_db()
+        gift.purchase.refresh_from_db()
+        self.assertEqual(gift.recipient_notified_at, first_seen)
+        self.assertFalse(self.client.get('/api/gifts/received/').data[0]['is_new'])
+        self.assertEqual(gift.purchase.remaining_washes, balance)
+        self.assertEqual(gift.purchase.expires_at, expiry)
+
+    def test_other_account_and_sender_cannot_mark_recipient_notification_seen(self):
+        gift, _ = self.create_gift()
+        self.pay(gift)
+        for actor in [self.sender, self.other]:
+            self.client.force_authenticate(actor)
+            response = self.client.post('/api/gifts/seen/', {'gift_ids': [gift.pk]}, format='json')
+            self.assertEqual(response.status_code, 404)
+        gift.refresh_from_db()
+        self.assertIsNone(gift.recipient_notified_at)
+        self.client.force_authenticate(self.recipient)
+        self.assertEqual(self.client.post('/api/gifts/seen/', {'gift_ids': []}, format='json').status_code, 400)
+
+    def test_gift_package_coexists_with_purchased_packages_in_recipient_account(self):
+        ordinary = CustomerPackage.objects.create(customer=self.recipient, plan=self.plan, status='active',
+            remaining_washes=2, activated_at=timezone.now(), expires_at=timezone.now()+timedelta(days=60))
+        gift, _ = self.create_gift()
+        self.pay(gift)
+        self.client.force_authenticate(self.recipient)
+        response = self.client.get('/api/customer-packages/')
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        packages = {p['id']: p for p in response.data}
+        self.assertEqual(set(packages), {ordinary.pk, gift.purchase_id})
+        self.assertEqual(packages[gift.purchase_id]['gift_sender_name'], 'Sender')
+        self.assertEqual(packages[gift.purchase_id]['effective_status'], 'active')
+        self.assertEqual(packages[gift.purchase_id]['remaining_washes'], 4)
+        self.assertFalse(packages[ordinary.pk]['is_gift'])
+        self.assertEqual(packages[ordinary.pk]['gift_sender_name'], '')
+        self.assertEqual(packages[ordinary.pk]['remaining_washes'], 2)

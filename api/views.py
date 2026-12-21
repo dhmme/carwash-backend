@@ -262,7 +262,9 @@ def customer_packages(request):
         from .gift_delivery import deliver_bound_gifts
         deliver_bound_gifts(request.user)
         items = CustomerPackage.objects.filter(customer=request.user).exclude(gift__isnull=False, gift__claimed_at__isnull=True).select_related('plan__included_service', 'gift')
-        return Response(CustomerPackageSerializer(items, many=True).data)
+        response = Response(CustomerPackageSerializer(items, many=True).data)
+        response['Cache-Control'] = 'no-store'
+        return response
     payment_code = str(request.data.get('payment_method', 'bank_transfer'))
     method = PaymentMethod.objects.filter(code=payment_code, is_active=True).first()
     if method is None or (method.requires_gateway and (payment_code != 'online' or moyasar_mode() == 'disabled')):

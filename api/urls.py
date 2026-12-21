@@ -43,12 +43,13 @@ from .google_pay_test import google_pay_test
 
 from .worker_bonuses import worker_bonus, manager_worker_bonuses, manager_worker_bonus
 
-from .gifts import gift_catalog, gifts, gift_preview, gift_claim, received_gifts, manager_gifts
+from .gifts import gift_catalog, gifts, gift_preview, gift_claim, received_gifts, manager_gifts, gift_notifications_seen
 
 urlpatterns = [
     path('gifts/catalog/', gift_catalog),
     path('gifts/', gifts),
     path('gifts/received/', received_gifts),
+    path('gifts/seen/', gift_notifications_seen),
     path('gifts/<uuid:token>/', gift_preview),
     path('gifts/<uuid:token>/claim/', gift_claim),
     path('manager/gifts/', manager_gifts),
