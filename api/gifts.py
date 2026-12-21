@@ -132,7 +132,7 @@ def gift_claim(request, token):
         get_object_or_404(User.objects.select_for_update(), pk=request.user.pk, is_active=True)
         lock_shared_team()
         gift = get_object_or_404(GiftOrder, token=token)
-        p = CustomerPackage.objects.select_for_update().select_related('payment', 'plan').get(pk=gift.purchase_id)
+        p = CustomerPackage.objects.select_for_update(of=('self',)).select_related('payment', 'plan').get(pk=gift.purchase_id)
         gift = GiftOrder.objects.select_for_update().get(pk=gift.pk)
         gift.purchase = p
         if gift.claimed_by_id:
