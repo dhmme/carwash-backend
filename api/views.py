@@ -259,7 +259,7 @@ def package_plan_list(request):
 @permission_classes([IsAuthenticated])
 def customer_packages(request):
     if request.method == 'GET':
-        items = CustomerPackage.objects.filter(customer=request.user).exclude(gift__isnull=False, gift__claimed_at__isnull=True).select_related('plan__included_service')
+        items = CustomerPackage.objects.filter(customer=request.user).exclude(gift__isnull=False, gift__claimed_at__isnull=True).select_related('plan__included_service', 'gift')
         return Response(CustomerPackageSerializer(items, many=True).data)
     payment_code = str(request.data.get('payment_method', 'bank_transfer'))
     method = PaymentMethod.objects.filter(code=payment_code, is_active=True).first()

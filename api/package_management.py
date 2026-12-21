@@ -54,7 +54,7 @@ def freeze_legacy_package_terms(plan):
 
 
 def package_purchases_queryset(request, plan_id=None):
-    items = CustomerPackage.objects.select_related('customer', 'plan').annotate(
+    items = CustomerPackage.objects.select_related('customer', 'plan', 'gift').annotate(
         used_washes_count=Count('bookings', filter=Q(bookings__package_wash_used=True)),
     )
     for key in ['customer', 'plan']:
