@@ -259,6 +259,8 @@ def package_plan_list(request):
 @permission_classes([IsAuthenticated])
 def customer_packages(request):
     if request.method == 'GET':
+        from .gift_delivery import deliver_bound_gifts
+        deliver_bound_gifts(request.user)
         items = CustomerPackage.objects.filter(customer=request.user).exclude(gift__isnull=False, gift__claimed_at__isnull=True).select_related('plan__included_service', 'gift')
         return Response(CustomerPackageSerializer(items, many=True).data)
     payment_code = str(request.data.get('payment_method', 'bank_transfer'))
@@ -922,7 +924,7 @@ def manager_delete_customer(request, customer_id):
         Car.objects.filter(user=customer).delete()
         Location.objects.filter(user=customer).delete()
         CustomerPackage.objects.filter(customer=customer, status='pending').update(status='revoked')
-        keep_history = bool(booking_count or packages or GiftOrder.objects.filter(sender=customer).exists())
+        keep_history = bool(booking_count or packages or GiftOrder.objects.filter(Q(sender=customer) | Q(recipient_account=customer)).exists())
         LogEntry.objects.create(
             user=request.user, content_type=ContentType.objects.get_for_model(User),
             object_id=str(customer.pk), object_repr=f'حساب العميل #{customer.pk}',

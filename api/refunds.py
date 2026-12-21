@@ -56,7 +56,9 @@ def cancel_purchase(*, actor, booking_id=None, package_id=None, manager=False):
         else:
             item = CustomerPackage.objects.select_for_update().get(pk=package_id)
         gift = getattr(item, 'gift', None) if not booking_id else None
-        refund_owner = gift.sender_id if gift else item.customer_id
+        if gift:
+            raise RefundError('هذا الإجراء غير متاح.')
+        refund_owner = item.customer_id
         if not manager and refund_owner != actor.pk:
             raise RefundError('هذا الطلب لا يخص حسابك.')
         payment = PaymentTransaction.objects.select_for_update().filter(

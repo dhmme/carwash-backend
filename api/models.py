@@ -164,6 +164,8 @@ class GiftOrder(models.Model):
     kind = models.CharField(max_length=10, choices=[('wash', 'غسلة'), ('package', 'باقة')])
     sender_name = models.CharField(max_length=80)
     recipient_name = models.CharField(max_length=80, blank=True)
+    recipient_phone = models.CharField(max_length=10, blank=True, default='', db_default='', db_index=True)
+    recipient_account = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name='addressed_gifts')
     message = models.CharField(max_length=300, blank=True)
     claimed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name='received_gifts')
     claimed_at = models.DateTimeField(null=True, blank=True)

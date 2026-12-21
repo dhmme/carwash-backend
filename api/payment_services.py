@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from .models import Booking, CustomerPackage, Invoice, PaymentTransaction
 from .booking_availability import lock_shared_team, shared_slot_is_booked
+from .gift_delivery import deliver_paid_gift
 
 
 class PaymentVerificationError(Exception):
@@ -163,6 +164,8 @@ def verify_moyasar_transaction(transaction_token, payment_id):
                     package.activated_at = payment.paid_at
                     package.expires_at = payment.paid_at + timedelta(days=terms['validity_days'])
                     package.save(update_fields=['status', 'remaining_washes', 'activated_at', 'expires_at'])
+                    if is_gift:
+                        deliver_paid_gift(package, payment)
             else:
                 booking = Booking.objects.select_for_update().get(pk=payment.booking_id)
                 if booking.status == 'pending':
