@@ -64,12 +64,12 @@ def gift_data(gift, private=False):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def gift_catalog(request):
     available = moyasar_mode() != 'disabled' and PaymentMethod.objects.filter(code='online', is_active=True, requires_gateway=True).exists()
     washes = Service.objects.filter(is_active=True, group__key='car_wash', group__is_active=True, allows_quantity=False, price__gt=0)
     plans = PackagePlan.objects.filter(is_active=True, is_archived=False, gift_only=False, price__gt=0, washes_count__gt=0, validity_days__gt=0, included_service__is_active=True, included_service__group__key='car_wash', included_service__group__is_active=True)
-    return Response({'available': available,
+    return Response({'version': 1, 'available': available,
         'washes': [{'id': p.pk, 'name': p.name, 'price': str(p.price), 'washes_count': 1, 'validity_days': 60} for p in washes],
         'packages': [{'id': p.pk, 'name': p.name, 'price': str(p.price), 'washes_count': p.washes_count, 'validity_days': p.validity_days} for p in plans]})
 

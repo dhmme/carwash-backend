@@ -212,3 +212,10 @@ class GiftTests(APITestCase):
         self.assertTrue(response.data['history_preserved'])
         gift.refresh_from_db()
         self.assertEqual(gift.claimed_by_id, self.recipient.pk)
+
+    def test_gift_catalog_is_public_but_creation_requires_login(self):
+        self.client.force_authenticate(None)
+        response = self.client.get('/api/gifts/catalog/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['version'], 1)
+        self.assertEqual(self.client.post('/api/gifts/', {}, format='json').status_code, 401)
