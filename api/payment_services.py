@@ -157,8 +157,9 @@ def verify_moyasar_transaction(transaction_token, payment_id):
                 package = CustomerPackage.objects.select_for_update().get(pk=payment.customer_package_id)
                 if package.status == 'pending':
                     terms = package.purchase_terms
-                    package.status = 'active'
-                    package.remaining_washes = terms['washes_count']
+                    is_gift = hasattr(package, 'gift')
+                    package.status = 'gift_ready' if is_gift else 'active'
+                    package.remaining_washes = 0 if is_gift else terms['washes_count']
                     package.activated_at = payment.paid_at
                     package.expires_at = payment.paid_at + timedelta(days=terms['validity_days'])
                     package.save(update_fields=['status', 'remaining_washes', 'activated_at', 'expires_at'])

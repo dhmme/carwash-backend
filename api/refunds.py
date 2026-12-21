@@ -55,7 +55,9 @@ def cancel_purchase(*, actor, booking_id=None, package_id=None, manager=False):
             item = Booking.objects.select_for_update().get(pk=booking_id)
         else:
             item = CustomerPackage.objects.select_for_update().get(pk=package_id)
-        if not manager and item.customer_id != actor.pk:
+        gift = getattr(item, 'gift', None) if not booking_id else None
+        refund_owner = gift.sender_id if gift else item.customer_id
+        if not manager and refund_owner != actor.pk:
             raise RefundError('هذا الطلب لا يخص حسابك.')
         payment = PaymentTransaction.objects.select_for_update().filter(
             **({'booking_id': booking_id} if booking_id else {'customer_package_id': package_id})).first()
@@ -75,7 +77,7 @@ def cancel_purchase(*, actor, booking_id=None, package_id=None, manager=False):
                 if not (item.status == 'pending' and payment and payment.status == 'pending'):
                     eligible_booking(item, manager)
             else:
-                if item.status != 'active' or timezone.now() - item.purchased_at > timedelta(days=7):
+                if item.status not in (['active', 'gift_ready'] if gift else ['active']) or timezone.now() - item.purchased_at > timedelta(days=7):
                     raise RefundError('الاسترجاع متاح للباقة النشطة خلال 7 أيام من الشراء. للحالات الاستثنائية تواصل مع الدعم.')
                 if item.bookings.filter(status='completed').exists():
                     raise RefundError('لا يمكن استرجاع باقة استُخدمت إحدى غسلاتها.')

@@ -19,6 +19,7 @@
     <section class="card">
       <div class="summary"><span>الخدمة</span><strong>{% if booking %}{{ booking.service_group.name }}{% else %}{{ payment.customer_package.purchase_terms.name }}{% endif %}</strong></div>
       <div class="summary"><span>رقم الطلب</span><strong>#{% if booking %}{{ booking.id }}{% else %}{{ payment.customer_package_id }}{% endif %}</strong></div>
+      {% if payment.customer_package.gift %}<div class="notice">هذه عملية شراء هدية. بعد نجاح الدفع، شارك رابط الهدية من قسم الإهداء. المستلم يختار الموعد لاحقًا.</div>{% endif %}
       <div class="summary"><span>الإجمالي</span><strong class="total">{{ payment.amount }} ر.س</strong></div>
 
       {% if payment.status == 'paid' %}

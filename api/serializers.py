@@ -190,13 +190,17 @@ class CustomerPackageSerializer(serializers.ModelSerializer):
     used_washes = serializers.SerializerMethodField()
     payment_checkout_url = serializers.SerializerMethodField()
     payment_status = serializers.SerializerMethodField()
+    is_gift = serializers.SerializerMethodField()
     plan_archived = serializers.BooleanField(source='plan.is_archived', read_only=True)
     customer_name = serializers.SerializerMethodField()
     customer_phone = serializers.SerializerMethodField()
     class Meta:
         model = CustomerPackage
-        fields = ['id', 'customer', 'customer_name', 'customer_phone', 'plan', 'plan_name', 'included_service', 'included_service_name', 'payment_method', 'status', 'remaining_washes', 'purchased_at', 'activated_at', 'expires_at', 'washes_count', 'price', 'validity_days', 'effective_status', 'used_washes', 'plan_archived', 'payment_checkout_url', 'payment_status']
+        fields = ['id', 'customer', 'customer_name', 'customer_phone', 'plan', 'plan_name', 'included_service', 'included_service_name', 'payment_method', 'status', 'remaining_washes', 'purchased_at', 'activated_at', 'expires_at', 'washes_count', 'price', 'validity_days', 'effective_status', 'used_washes', 'plan_archived', 'payment_checkout_url', 'payment_status', 'is_gift']
         read_only_fields = ['customer', 'status', 'remaining_washes', 'purchased_at', 'activated_at', 'expires_at']
+
+    def get_is_gift(self, obj):
+        return hasattr(obj, 'gift')
 
     def get_customer_name(self, obj):
         return obj.customer.first_name or obj.customer.username

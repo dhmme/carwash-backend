@@ -32,7 +32,7 @@ from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from .models import (
     AddOn, Booking, Car, Location, Service, VehicleCategory, Invoice, Expense,
     PaymentTransaction, BookingTimeSlot, ServiceGroup, PaymentMethod, PromoCode,
-    PackagePlan, CustomerPackage,
+    PackagePlan, CustomerPackage, GiftOrder,
 )
 from .payment_services import (
     PaymentVerificationError,
@@ -259,7 +259,7 @@ def package_plan_list(request):
 @permission_classes([IsAuthenticated])
 def customer_packages(request):
     if request.method == 'GET':
-        items = CustomerPackage.objects.filter(customer=request.user).select_related('plan__included_service')
+        items = CustomerPackage.objects.filter(customer=request.user).exclude(gift__isnull=False, gift__claimed_at__isnull=True).select_related('plan__included_service')
         return Response(CustomerPackageSerializer(items, many=True).data)
     payment_code = str(request.data.get('payment_method', 'bank_transfer'))
     method = PaymentMethod.objects.filter(code=payment_code, is_active=True).first()
@@ -922,7 +922,7 @@ def manager_delete_customer(request, customer_id):
         Car.objects.filter(user=customer).delete()
         Location.objects.filter(user=customer).delete()
         CustomerPackage.objects.filter(customer=customer, status='pending').update(status='revoked')
-        keep_history = bool(booking_count or packages)
+        keep_history = bool(booking_count or packages or GiftOrder.objects.filter(sender=customer).exists())
         LogEntry.objects.create(
             user=request.user, content_type=ContentType.objects.get_for_model(User),
             object_id=str(customer.pk), object_repr=f'حساب العميل #{customer.pk}',
@@ -1087,7 +1087,11 @@ def moyasar_callback_view(request, token):
     message = 'تعذر تأكيد نتيجة العملية. إذا خُصم المبلغ فلا تعِد الدفع، وتواصل مع الدعم برقم الطلب.'
     try:
         payment = verify_moyasar_transaction(token, payment_id)
-        if payment.status == 'paid' and payment.customer_package_id and payment.customer_package.status == 'active':
+        if payment.status == 'paid' and payment.customer_package_id and hasattr(payment.customer_package, 'gift') and payment.customer_package.status in ['gift_ready', 'active']:
+            result = 'success'
+            title = 'تم شراء الهدية بنجاح'
+            message = 'عد إلى قسم الإهداء في حسابك لمشاركة رابط الهدية مع المستلم.'
+        elif payment.status == 'paid' and payment.customer_package_id and payment.customer_package.status == 'active':
             result = 'success'
             title = 'تم الدفع وتفعيل الباقة'
             message = 'رصيد الغسلات جاهز للاستخدام من حسابك.'

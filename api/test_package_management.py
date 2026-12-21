@@ -242,6 +242,8 @@ class PackageSnapshotMigrationTests(TransactionTestCase):
         try:
             executor = MigrationExecutor(connection)
             executor.migrate([('api', '0027_package_history_and_archive')])
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes('api'))
             migrated = CustomerPackage.objects.get(pk=package.pk)
             self.assertEqual(migrated.remaining_washes, 2)
             self.assertEqual(migrated.expires_at, expiry)
@@ -261,4 +263,5 @@ class PackageSnapshotMigrationTests(TransactionTestCase):
             self.assertEqual(late_row.purchase_terms['name'], 'باقة قديمة')
             self.assertEqual(late_row.remaining_washes, 0)
         finally:
-            MigrationExecutor(connection).migrate([('api', '0027_package_history_and_archive')])
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes('api'))

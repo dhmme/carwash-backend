@@ -22,7 +22,7 @@ def package_catalog_queryset():
     accepted = (Q(purchases__status__in=['active', 'expired']) |
                 Q(purchases__status='revoked', purchases__activated_at__isnull=False))
     paid = accepted & ~Q(purchases__payment_method='manager_grant')
-    return PackagePlan.objects.select_related('included_service').annotate(
+    return PackagePlan.objects.filter(gift_only=False).select_related('included_service').annotate(
         customer_count=Count('purchases__customer', filter=accepted, distinct=True),
         buyers_count=Count('purchases__customer', filter=paid, distinct=True),
         purchase_count=Count('purchases', filter=paid),

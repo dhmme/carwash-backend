@@ -94,6 +94,7 @@ class PackagePlan(models.Model):
     is_active = models.BooleanField(default=True)
     ordering = models.PositiveSmallIntegerField(default=0)
     is_archived = models.BooleanField(default=False)
+    gift_only = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ['ordering', 'id']
@@ -103,7 +104,7 @@ class PackagePlan(models.Model):
 
 
 class CustomerPackage(models.Model):
-    STATUS_CHOICES = [('refund_pending', 'قيد الاسترجاع'), ('pending', 'بانتظار الاعتماد'), ('active', 'نشطة'), ('rejected', 'مرفوضة'), ('expired', 'منتهية'), ('revoked', 'ملغاة من الإدارة')]
+    STATUS_CHOICES = [('gift_ready', 'هدية بانتظار التفعيل'), ('refund_pending', 'قيد الاسترجاع'), ('pending', 'بانتظار الاعتماد'), ('active', 'نشطة'), ('rejected', 'مرفوضة'), ('expired', 'منتهية'), ('revoked', 'ملغاة من الإدارة')]
     customer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='wash_packages')
     plan = models.ForeignKey(PackagePlan, on_delete=models.PROTECT, related_name='purchases')
     payment_method = models.CharField(max_length=50, default='bank_transfer')
@@ -153,6 +154,20 @@ class CustomerPackage(models.Model):
     @property
     def usable(self):
         return self.status == 'active' and self.remaining_washes > 0 and self.expires_at and self.expires_at > timezone.now()
+
+
+class GiftOrder(models.Model):
+    sender = models.ForeignKey(User, on_delete=models.PROTECT, related_name='sent_gifts')
+    purchase = models.OneToOneField(CustomerPackage, on_delete=models.PROTECT, related_name='gift')
+    reference = models.UUIDField(unique=True, editable=False)
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    kind = models.CharField(max_length=10, choices=[('wash', 'غسلة'), ('package', 'باقة')])
+    sender_name = models.CharField(max_length=80)
+    recipient_name = models.CharField(max_length=80, blank=True)
+    message = models.CharField(max_length=300, blank=True)
+    claimed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name='received_gifts')
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class PackageAdjustment(models.Model):
